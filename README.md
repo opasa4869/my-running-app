@@ -1,36 +1,65 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 目標タイム到達度 - Stravaランニングアプリ
 
-## Getting Started
+Strava APIとRiegel式を使ってランニングデータを分析し、目標タイムへの到達度を表示するNext.jsアプリです。OAuth認証でStravaにログインし、LLM（Gemini）によるアドバイスと練習プラン生成に対応しています。
 
-First, run the development server:
+## 機能
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- **Strava OAuthログイン**: 「Stravaでログイン」で認証（Client Secretはサーバー側のみで使用）
+- **Riegel式による到達度分析**: 10kmなどの短い距離からフルマラソン等の予測タイムを算出
+- **AI分析・練習プラン**: Gemini APIによるアドバイスと週別練習プラン生成
+
+## セットアップ
+
+### 1. Strava APIの設定
+
+1. [Strava API Settings](https://www.strava.com/settings/api) でアプリを登録
+2. **Client ID** と **Client Secret** を取得
+3. **Authorization Callback Domain** を設定:
+   - ローカル: `localhost`
+   - Vercel本番: `your-app.vercel.app` またはカスタムドメイン
+
+### 2. 環境変数（ローカル）
+
+`.env.local` を作成:
+
+```
+STRAVA_CLIENT_ID=your_client_id
+STRAVA_CLIENT_SECRET=your_client_secret
+NEXT_PUBLIC_APP_URL=http://localhost:3000
+GEMINI_API_KEY=your_gemini_api_key
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+> `NEXT_PUBLIC_APP_URL` はOAuthコールバックURLのベースに使用。ローカルでは `http://localhost:3000`。
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Vercel デプロイ
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### デプロイ手順
 
-## Learn More
+1. GitHub にプッシュ後、[Vercel](https://vercel.com) でインポート
+2. または `vercel` CLI: `npx vercel`
 
-To learn more about Next.js, take a look at the following resources:
+### 本番環境変数の設定
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Vercel ダッシュボードで **Project → Settings → Environment Variables** に以下を設定:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| 変数名 | 値 | 備考 |
+|--------|-----|------|
+| `STRAVA_CLIENT_ID` | あなたのClient ID | 必須 |
+| `STRAVA_CLIENT_SECRET` | あなたのClient Secret | 必須・サーバー側のみ |
+| `NEXT_PUBLIC_APP_URL` | `https://your-app.vercel.app` | 本番URL（カスタムドメインの場合はそのURL） |
+| `GEMINI_API_KEY` | GeminiのAPIキー | AI機能に必要 |
 
-## Deploy on Vercel
+> **重要**: `STRAVA_CLIENT_SECRET` は **サーバーサイドでのみ** 使用され、クライアントに露出しません。
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### Strava コールバック設定
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Vercel デプロイ後、Strava の **Authorization Callback Domain** に以下を追加:
+
+- `your-app.vercel.app`（プロジェクト名.vercel.app）
+- カスタムドメインを使用する場合はそのドメイン
+
+コールバックURLは自動で `https://your-app.vercel.app/api/auth/callback` になります。
+
+### Vercel の自動URL
+
+`NEXT_PUBLIC_APP_URL` を設定しない場合、`VERCEL_URL` が自動設定されるため、`https://${VERCEL_URL}/api/auth/callback` が使用されます。プレビューデプロイ時はプレビューURLになるため、本番では `NEXT_PUBLIC_APP_URL` の明示設定を推奨します。
